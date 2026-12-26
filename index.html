@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stripr</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%2309090b'/%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='none' stroke='url(%23g)' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='url(%23g)' stroke-width='1.75'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2322d3ee'/%3E%3C/svg%3E" />
+  <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%2309090b'/%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='none' stroke='url(%23g)' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='url(%23g)' stroke-width='1.75'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2322d3ee'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%2309090b'/%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='none' stroke='url(%23g)' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='url(%23g)' stroke-width='1.75'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2322d3ee'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+</head>
+<body class="bg-[#09090b] text-zinc-100 antialiased min-h-screen">
+  <main class="max-w-6xl mx-auto px-4 py-10 space-y-6">
+    <header class="flex items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
+      <div class="flex items-center gap-3">
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="striprGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#22d3ee" />
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="#111115" />
+          <rect x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="url(#striprGrad)" stroke-width="1.5" />
+          <circle cx="16" cy="16" r="6.5" fill="none" stroke="url(#striprGrad)" stroke-width="1.75" />
+          <path d="M16 5v3M16 24v3M5 16h3M24 16h3" stroke="#71717a" stroke-width="1.25" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="2" fill="#22d3ee" />
+        </svg>
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight text-white">Stripr</h1>
+          <p class="text-xs text-zinc-400">Local image metadata inspector &amp; lossless scrubber</p>
+        </div>
+      </div>
+      <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+        Offline • Zero Uploads
+      </span>
+    </header>
+
+    <div id="drop-zone" class="drop-zone">
+      <input type="file" id="file-input" accept="image/*" hidden />
+      <p class="text-base font-medium text-zinc-100">Drop an image to inspect</p>
+      <p class="text-xs text-zinc-400 mt-1">
+        or <button type="button" id="browse-btn" class="text-cyan-400 underline underline-offset-2">browse files</button>
+        <span class="ml-1 font-mono text-[11px] text-zinc-500">JPG · PNG · WebP · HEIC · AVIF · TIFF</span>
+      </p>
+    </div>
+
+    <section id="result-section" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 panel p-4 space-y-3">
+          <div class="checkerboard rounded-xl overflow-hidden border border-zinc-800 flex items-center justify-center min-h-[240px]">
+            <img id="image-preview" alt="Uploaded image preview" class="max-h-[320px] w-full object-contain" />
+          </div>
+          <div id="file-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <div class="lg:col-span-5 panel p-4 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Actions</h2>
+            <div id="gps-warning" class="hidden items-center justify-between gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <span>GPS coordinates detected</span>
+              <a id="map-link" href="#" target="_blank" rel="noopener noreferrer" class="font-medium text-rose-300 underline">Map</a>
+            </div>
+            <div class="flex flex-col gap-2">
+              <button id="download-btn" type="button" class="btn-primary">Download Scrubbed Copy</button>
+              <button id="copy-json-btn" type="button" class="btn-secondary">Copy Full JSON</button>
+              <button id="reset-btn" type="button" class="btn-ghost">Another Image</button>
+            </div>
+          </div>
+          <p id="scrub-note" class="text-xs font-mono text-zinc-400 min-h-[1rem]"></p>
+        </div>
+      </div>
+
+      <div class="panel p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
+          <div id="group-tabs" class="flex flex-wrap gap-1.5" role="tablist"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="search-input" type="search" placeholder="Filter tags or values..." class="search-input" />
+            <div class="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
+              <button id="view-table-btn" type="button" class="toggle-btn active">Table</button>
+              <button id="view-json-btn" type="button" class="toggle-btn">JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="table-view" class="space-y-5"></div>
+        <pre id="json-view" class="json-view hidden"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
