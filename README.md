@@ -1,5 +1,3 @@
-# stripr
-Local, browser-based image metadata inspector and scrubber. Inspect EXIF, GPS, XMP, ICC &amp; SHA-256 hashes, then strip metadata with zero uploads.
 # Stripr
 
 A browser tool for checking and wiping image metadata—EXIF, GPS, XMP, IPTC, ICC, and SHA-256 hashes—without uploading your photo anywhere.
