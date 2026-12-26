@@ -1,16 +1,16 @@
 # Stripr
 
-A browser tool for checking and wiping image metadata—EXIF, GPS, XMP, IPTC, ICC, and SHA-256 hashes—without uploading your photo anywhere.
+A browser tool for checking and wiping image metadata (EXIF, GPS, XMP, IPTC, ICC, and SHA-256 hashes) without uploading your photo anywhere.
 
 ## What it does
 
-- **Stays on your device** — Photos aren't sent to a server; reading, hashing, and scrubbing all happen locally.
-- **Reads the fine print** — Pulls EXIF, TIFF (IFD0/IFD1), GPS, XMP, IPTC, ICC, JFIF, and IHDR tags via `exifr`.
-- **Cleans JPEGs without re-encoding** — Cuts out `APP1`–`APP15` segments straight from the file so the pixels stay untouched.
-- **Fallback for other formats** — Redraws PNG, WebP, and similar files through Canvas to drop embedded tags.
-- **Catches location leaks** — Highlights GPS coordinates and gives you a map link if any are found.
-- **Easy to dig through** — Filter tags or values, flip between tables and JSON, and copy a single line or the whole dump.
-- **File hashes** — Generates a SHA-256 digest in the browser using the Web Crypto API.
+- **Stays on your device:** Photos aren't sent to a server; reading, hashing, and scrubbing all happen locally.
+- **Reads the fine print:** Pulls EXIF, TIFF (IFD0/IFD1), GPS, XMP, IPTC, ICC, JFIF, and IHDR tags via `exifr`.
+- **Cleans JPEGs without re-encoding:** Cuts out `APP1` to `APP15` segments straight from the file so the pixels stay untouched.
+- **Fallback for other formats:** Redraws PNG, WebP, and similar files through Canvas to drop embedded tags.
+- **Catches location leaks:** Highlights GPS coordinates and gives you a map link if any are found.
+- **Easy to dig through:** Filter tags or values, flip between tables and JSON, and copy a single line or the whole dump.
+- **File hashes:** Generates a SHA-256 digest in the browser using the Web Crypto API.
 
 ## Formats
 
