@@ -1,27 +1,42 @@
 const els = {
+  heroHeader: document.getElementById("hero-header"),
   dropZone: document.getElementById("drop-zone"),
   fileInput: document.getElementById("file-input"),
-  browseBtn: document.getElementById("browse-btn"),
   resultSection: document.getElementById("result-section"),
   imagePreview: document.getElementById("image-preview"),
-  fileSummary: document.getElementById("file-summary"),
+  imageDimsBadge: document.getElementById("image-dims-badge"),
+  dimsText: document.getElementById("dims-text"),
+  mimeText: document.getElementById("mime-text"),
+  statFile: document.getElementById("stat-file"),
+  statSize: document.getElementById("stat-size"),
+  statTags: document.getElementById("stat-tags"),
+  statGps: document.getElementById("stat-gps"),
+  statHash: document.getElementById("stat-hash"),
+  copyHashBtn: document.getElementById("copy-hash-btn"),
   gpsWarning: document.getElementById("gps-warning"),
-  mapLink: document.getElementById("map-link"),
+  gpsCoordsPill: document.getElementById("gps-coords-pill"),
+  mapLinkPill: document.getElementById("map-link-pill"),
   downloadBtn: document.getElementById("download-btn"),
   copyJsonBtn: document.getElementById("copy-json-btn"),
   resetBtn: document.getElementById("reset-btn"),
-  scrubNote: document.getElementById("scrub-note"),
+  scrubChip: document.getElementById("scrub-chip"),
+  scrubChipText: document.getElementById("scrub-chip-text"),
   groupTabs: document.getElementById("group-tabs"),
   searchInput: document.getElementById("search-input"),
+  clearSearchBtn: document.getElementById("clear-search-btn"),
   viewTableBtn: document.getElementById("view-table-btn"),
   viewJsonBtn: document.getElementById("view-json-btn"),
   tableView: document.getElementById("table-view"),
+  jsonContainer: document.getElementById("json-container"),
   jsonView: document.getElementById("json-view"),
-  toast: document.getElementById("toast")
+  toast: document.getElementById("toast"),
+  toastMsg: document.getElementById("toast-msg")
 };
 
-const state = {
+let state = {
   file: null,
+  previewUrl: null,
+  sha256: "",
   grouped: {},
   activeGroup: "ALL",
   query: "",
@@ -30,18 +45,50 @@ const state = {
 
 let toastTimer = null;
 
-function showToast(message) {
-  els.toast.textContent = message;
-  els.toast.classList.remove("hidden");
+function showToast(msg) {
+  els.toastMsg.textContent = msg;
+  els.toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 1800);
+  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1600);
 }
 
-els.browseBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  els.fileInput.click();
-});
+async function copyText(text, label = "Copied") {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    showToast(label);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast(label);
+  }
+}
+
+// Upload events
 els.dropZone.addEventListener("click", () => els.fileInput.click());
+els.dropZone.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    els.fileInput.click();
+  }
+});
 els.fileInput.addEventListener("change", (e) => {
   if (e.target.files[0]) inspectFile(e.target.files[0]);
 });
@@ -62,26 +109,61 @@ els.dropZone.addEventListener("drop", (e) => {
   if (e.dataTransfer.files[0]) inspectFile(e.dataTransfer.files[0]);
 });
 
+// Search
 els.searchInput.addEventListener("input", (e) => {
   state.query = e.target.value.trim().toLowerCase();
+  els.clearSearchBtn.classList.toggle("hidden", !state.query);
   renderInspector();
 });
+els.clearSearchBtn.addEventListener("click", () => {
+  els.searchInput.value = "";
+  state.query = "";
+  els.clearSearchBtn.classList.add("hidden");
+  els.searchInput.focus();
+  renderInspector();
+});
+
+// View toggle
 els.viewTableBtn.addEventListener("click", () => setViewMode("table"));
 els.viewJsonBtn.addEventListener("click", () => setViewMode("json"));
 
-els.copyJsonBtn.addEventListener("click", async () => {
-  await navigator.clipboard.writeText(JSON.stringify(state.grouped, null, 2));
-  showToast("Copied full JSON");
+function setViewMode(mode) {
+  state.viewMode = mode;
+  const isTable = mode === "table";
+  els.viewTableBtn.className = isTable
+    ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#18181b] text-zinc-100 transition-colors cursor-pointer"
+    : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-zinc-500 hover:text-zinc-200 transition-colors cursor-pointer";
+  els.viewJsonBtn.className = !isTable
+    ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#18181b] text-zinc-100 transition-colors cursor-pointer"
+    : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-zinc-500 hover:text-zinc-200 transition-colors cursor-pointer";
+
+  els.tableView.classList.toggle("hidden", !isTable);
+  els.jsonContainer.classList.toggle("hidden", isTable);
+  renderInspector();
+}
+
+// Actions
+els.copyHashBtn.addEventListener("click", () => {
+  if (state.sha256) copyText(state.sha256, "Copied");
+});
+
+els.copyJsonBtn.addEventListener("click", () => {
+  copyText(JSON.stringify(state.grouped, null, 2), "Copied");
 });
 
 els.resetBtn.addEventListener("click", () => {
-  state.file = null;
-  state.grouped = {};
-  state.activeGroup = "ALL";
-  state.query = "";
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+  state = { file: null, previewUrl: null, sha256: "", grouped: {}, activeGroup: "ALL", query: "", viewMode: state.viewMode };
   els.searchInput.value = "";
+  els.clearSearchBtn.classList.add("hidden");
   els.fileInput.value = "";
+  els.imageDimsBadge.classList.add("hidden");
+  els.scrubChip.classList.add("hidden");
+  els.scrubChip.classList.remove("flex");
+  els.gpsWarning.classList.add("hidden");
+  els.gpsWarning.classList.remove("flex");
   els.resultSection.classList.add("hidden");
+  els.heroHeader.classList.remove("hidden");
   els.dropZone.classList.remove("hidden");
 });
 
@@ -94,42 +176,60 @@ els.downloadBtn.addEventListener("click", async () => {
     const stripped = stripJpegMetadataSegments(buffer);
     if (stripped) {
       triggerDownload(new Blob([stripped], { type: "image/jpeg" }), `clean_${state.file.name}`);
-      els.scrubNote.textContent = "Lossless strip: removed JPEG APP1–APP15 segments.";
-      showToast("Downloaded clean JPEG");
+      showScrubStatus("Lossless JPEG strip");
+      showToast("Downloaded");
       return;
     }
   }
 
-  const blob = await scrubViaCanvas(state.file);
-  const outName = isJpeg ? state.file.name.replace(/\.(jpe?g)$/i, ".jpg") : state.file.name;
-  triggerDownload(blob, `clean_${outName}`);
-  els.scrubNote.textContent = "Canvas export: re-encoded pixels without metadata.";
-  showToast("Downloaded scrubbed image");
+  try {
+    const blob = await scrubViaCanvas(state.file);
+    const outName = isJpeg ? state.file.name.replace(/\.(jpe?g)$/i, ".jpg") : state.file.name;
+    triggerDownload(blob, `clean_${outName}`);
+    showScrubStatus("Canvas re-encoded");
+    showToast("Downloaded");
+  } catch {
+    showScrubStatus("Export failed");
+  }
 });
 
-function setViewMode(mode) {
-  state.viewMode = mode;
-  els.viewTableBtn.classList.toggle("active", mode === "table");
-  els.viewJsonBtn.classList.toggle("active", mode === "json");
-  els.tableView.classList.toggle("hidden", mode !== "table");
-  els.jsonView.classList.toggle("hidden", mode !== "json");
-  renderInspector();
+function showScrubStatus(label) {
+  els.scrubChipText.textContent = label;
+  els.scrubChip.classList.remove("hidden");
+  els.scrubChip.classList.add("flex");
 }
 
+// Core Inspection
 async function inspectFile(file) {
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+
   state.file = file;
   state.activeGroup = "ALL";
   state.query = "";
   els.searchInput.value = "";
-  els.scrubNote.textContent = "";
+  els.clearSearchBtn.classList.add("hidden");
+  els.scrubChip.classList.add("hidden");
+  els.scrubChip.classList.remove("flex");
   els.gpsWarning.classList.add("hidden");
   els.gpsWarning.classList.remove("flex");
+  els.imageDimsBadge.classList.add("hidden");
 
+  els.heroHeader.classList.add("hidden");
   els.dropZone.classList.add("hidden");
   els.resultSection.classList.remove("hidden");
-  els.imagePreview.src = URL.createObjectURL(file);
+
+  state.previewUrl = URL.createObjectURL(file);
+  els.imagePreview.onload = () => {
+    if (els.imagePreview.naturalWidth && els.imagePreview.naturalHeight) {
+      els.dimsText.textContent = `${els.imagePreview.naturalWidth} × ${els.imagePreview.naturalHeight} px`;
+      els.mimeText.textContent = (file.type || "image").replace("image/", "").toUpperCase();
+      els.imageDimsBadge.classList.remove("hidden");
+    }
+  };
+  els.imagePreview.src = state.previewUrl;
 
   const sha256 = await computeSha256(file);
+  state.sha256 = sha256;
 
   const parseOptions = {
     mergeOutput: false,
@@ -182,38 +282,57 @@ async function inspectFile(file) {
 }
 
 function renderSummary(file, sha256, grouped) {
+  const totalTags = Object.values(grouped).reduce((acc, obj) => acc + Object.keys(obj || {}).length, 0);
   const gps = grouped.GPS || {};
   const hasGps = gps.latitude != null && gps.longitude != null;
-  const gpsText = hasGps
-    ? `${Number(gps.latitude).toFixed(5)}, ${Number(gps.longitude).toFixed(5)}`
-    : "None";
+
+  els.statFile.textContent = file.name;
+  els.statFile.title = file.name;
+  els.statSize.textContent = formatBytes(file.size);
+  els.statTags.textContent = `${totalTags} tags`;
+  els.statHash.textContent = `${sha256.slice(0, 12)}…`;
+  els.statHash.title = sha256;
 
   if (hasGps) {
+    const coords = `${Number(gps.latitude).toFixed(4)}, ${Number(gps.longitude).toFixed(4)}`;
+    const url = `https://www.google.com/maps?q=${gps.latitude},${gps.longitude}`;
+    els.statGps.textContent = coords;
+    els.statGps.className = "block text-xs sm:text-sm font-mono font-medium text-rose-400 mt-1 truncate";
+
+    els.gpsCoordsPill.textContent = coords;
+    els.mapLinkPill.href = url;
     els.gpsWarning.classList.remove("hidden");
     els.gpsWarning.classList.add("flex");
-    els.mapLink.href = `https://www.google.com/maps?q=${gps.latitude},${gps.longitude}`;
+  } else {
+    els.statGps.textContent = "None";
+    els.statGps.className = "block text-xs sm:text-sm font-mono font-medium text-emerald-400 mt-1 truncate";
   }
-
-  els.fileSummary.innerHTML = [
-    ["File", file.name],
-    ["Size", formatBytes(file.size)],
-    ["GPS", gpsText],
-    ["SHA-256", `${sha256.slice(0, 14)}...`]
-  ]
-    .map(([k, v]) => `<div class="summary-tile"><span>${escapeHtml(k)}</span><strong title="${escapeHtml(v)}">${escapeHtml(v)}</strong></div>`)
-    .join("");
 }
 
 function renderTabs() {
   const keys = ["ALL", ...Object.keys(state.grouped)];
-  els.groupTabs.innerHTML = keys
-    .map((key) => {
-      const count = key === "ALL"
-        ? Object.values(state.grouped).reduce((acc, obj) => acc + Object.keys(obj || {}).length, 0)
-        : Object.keys(state.grouped[key] || {}).length;
-      return `<button type="button" class="tab-btn ${state.activeGroup === key ? "active" : ""}" data-group="${key}">${key} (${count})</button>`;
-    })
-    .join("");
+  els.groupTabs.innerHTML = keys.map((key) => {
+    const count = key === "ALL"
+      ? Object.values(state.grouped).reduce((acc, obj) => acc + Object.keys(obj || {}).length, 0)
+      : Object.keys(state.grouped[key] || {}).length;
+    const active = state.activeGroup === key;
+    return `
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${active}"
+        data-group="${escapeHtml(key)}"
+        class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+          active
+            ? "bg-white/10 text-white"
+            : "text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.04]"
+        }"
+      >
+        <span>${escapeHtml(key)}</span>
+        <span class="font-mono text-[10px] ${active ? "text-zinc-300" : "text-zinc-600"}">${count}</span>
+      </button>
+    `;
+  }).join("");
 
   els.groupTabs.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -245,47 +364,79 @@ function getFilteredData() {
   return out;
 }
 
+function syntaxHighlightJson(obj) {
+  const jsonStr = escapeHtml(JSON.stringify(obj, null, 2));
+  return jsonStr.replace(
+    /(&quot;(?:\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\&]|&(?!quot;))*&quot;(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+    (match) => {
+      let cls = "json-number";
+      if (/^&quot;/.test(match)) {
+        cls = /:$/.test(match) ? "json-key" : "json-string";
+      } else if (/true|false/.test(match)) {
+        cls = "json-boolean";
+      } else if (/null/.test(match)) {
+        cls = "json-null";
+      }
+      return `<span class="${cls}">${match}</span>`;
+    }
+  );
+}
+
 function renderInspector() {
   const filtered = getFilteredData();
-  els.jsonView.textContent = JSON.stringify(filtered, null, 2);
+  els.jsonView.innerHTML = syntaxHighlightJson(filtered);
 
   const sections = Object.entries(filtered);
   if (!sections.length) {
-    els.tableView.innerHTML = `<div class="text-center text-zinc-500 py-8 text-sm">No matching tags.</div>`;
+    els.tableView.innerHTML = `<div class="py-12 text-center text-xs font-mono text-zinc-600">—</div>`;
     return;
   }
 
-  els.tableView.innerHTML = sections
-    .map(([section, entries]) => {
-      const rows = Object.entries(entries || {})
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([k, v]) => {
-          const text = formatCell(v);
-          return `
-            <tr>
-              <th>${escapeHtml(k)}</th>
-              <td>
-                <span>${escapeHtml(text)}</span>
-                <button type="button" class="copy-row-btn" data-copy="${escapeHtml(text)}">copy</button>
-              </td>
-            </tr>
-          `;
-        })
-        .join("");
+  els.tableView.innerHTML = sections.map(([section, entries]) => {
+    const sortedEntries = Object.entries(entries || {}).sort(([a], [b]) => a.localeCompare(b));
+    const rows = sortedEntries.map(([k, v]) => {
+      const valStr = formatCell(v);
       return `
-        <div>
-          <div class="section-heading">${escapeHtml(section)}</div>
-          <table class="meta-table"><tbody>${rows}</tbody></table>
-        </div>
+        <tr class="meta-row hover:bg-white/[0.025] transition-colors border-t border-white/[0.05] first:border-t-0">
+          <th class="w-1/3 sm:w-[30%] py-2 px-3.5 text-left align-top font-mono text-xs text-zinc-500 font-normal break-words">${escapeHtml(k)}</th>
+          <td class="py-2 px-3.5 align-top font-mono text-xs text-zinc-200 break-words">
+            <div class="flex items-start justify-between gap-2">
+              <span class="min-w-0 break-all">${escapeHtml(valStr)}</span>
+              <button
+                type="button"
+                class="row-copy-btn shrink-0 p-1 rounded text-zinc-500 hover:text-white hover:bg-white/10 cursor-pointer"
+                data-copy="${escapeHtml(valStr)}"
+                title="Copy"
+                aria-label="Copy"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
       `;
-    })
-    .join("");
+    }).join("");
 
-  els.tableView.querySelectorAll(".copy-row-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(btn.dataset.copy || "");
-      showToast("Copied value");
-    });
+    return `
+      <section>
+        <div class="px-3.5 py-1.5 bg-[#141418] border-b border-white/[0.05] flex items-center justify-between">
+          <span class="text-[10px] font-mono font-semibold uppercase tracking-widest text-zinc-400">${escapeHtml(section)}</span>
+          <span class="text-[10px] font-mono text-zinc-600">${sortedEntries.length}</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse">
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }).join("");
+
+  els.tableView.querySelectorAll(".row-copy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy"), "Copied"));
   });
 }
 
@@ -293,7 +444,7 @@ function normalizeValue(val, depth = 0) {
   if (val instanceof Date) return val.toISOString();
   if (ArrayBuffer.isView(val)) {
     const bytes = Array.from(val.slice(0, 64)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
-    return val.length > 64 ? `[${val.constructor.name} ${val.length}B: ${bytes} ...]` : `[${val.constructor.name} ${val.length}B: ${bytes}]`;
+    return val.length > 64 ? `[${val.constructor.name} ${val.length} bytes: ${bytes} ...]` : `[${val.constructor.name} ${val.length} bytes: ${bytes}]`;
   }
   if (Array.isArray(val)) return val.map((item) => normalizeValue(item, depth + 1));
   if (val && typeof val === "object") {
@@ -311,6 +462,7 @@ function formatCell(v) {
   return String(v);
 }
 
+// Removes JPEG APP1..APP15 markers (EXIF, XMP, ICC, IPTC) while keeping SOI, APP0/JFIF, SOF, DHT, DQT, SOS
 function stripJpegMetadataSegments(buffer) {
   const bytes = new Uint8Array(buffer);
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
@@ -322,11 +474,11 @@ function stripJpegMetadataSegments(buffer) {
     if (bytes[i] !== 0xff) return null;
     const marker = bytes[i + 1];
 
-    if (marker === 0xda) {
+    if (marker === 0xda) { // SOS: image scan data to EOF
       chunks.push(bytes.slice(i));
       break;
     }
-    if (marker === 0xd9) {
+    if (marker === 0xd9) { // EOI
       chunks.push(bytes.slice(i, i + 2));
       break;
     }
@@ -336,7 +488,8 @@ function stripJpegMetadataSegments(buffer) {
     const segEnd = i + 2 + segLen;
     if (segLen < 2 || segEnd > bytes.length) return null;
 
-    if (marker < 0xe1 || marker > 0xef) {
+    const isAppMetadata = marker >= 0xe1 && marker <= 0xef; // APP1..APP15
+    if (!isAppMetadata) {
       chunks.push(bytes.slice(i, segEnd));
     }
     i = segEnd;
